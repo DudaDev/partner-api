@@ -61,10 +61,12 @@ function APIEndpoint<Opts, Return>(def: APIEndpointDefinition<Opts, Return>) {
     RequestOverrides extends https.RequestOptions & { body?: any, skipPreRequest?: boolean } = https.RequestOptions
   >(
     this: SubResource,
-    opts: Opts | { (err: any, res: Return): any } = {} as any,
+    input: Opts | { (err: any, res: Return): any } = {} as any,
     overrides?: RequestOverrides | { (err: any, res: Return): any },
     cb?: { (err: any, res: Return): any }
   ): Promise<Return | any | null> {
+    // The request builders remove consumed keys. Keep those changes local to this call.
+    const opts = typeof input === "function" ? input : { ...input };
     const params = { ...def.bodyParams, ...def.queryParams };
 
     validateParams(params, opts);
