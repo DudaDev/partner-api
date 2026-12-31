@@ -56,6 +56,21 @@ describe('Account tests', () => {
     return await duda.accounts.create({ ...account })
   })
 
+  it('keeps the caller payload intact when building the request body', async () => {
+    const payload = { ...account }
+    scope.post('/api/accounts/create', account).reply(204)
+
+    await duda.accounts.create(payload)
+    expect(payload).to.eql(account)
+  })
+
+  it('accepts a frozen payload with both path and body parameters', async () => {
+    const payload = Object.freeze({ account_name: 'test', first_name: 'Ada' })
+    scope.post('/api/accounts/update/test', { first_name: 'Ada' }).reply(204)
+
+    await duda.accounts.update(payload)
+  })
+
   it('can get an account by name', async () => {
     scope.get((path: string) => {
       return path === '/api/accounts/test'
@@ -125,6 +140,14 @@ describe('Account tests', () => {
     })
   })
   describe('authentication', () => {
+    it('keeps the caller payload intact when building the path and query', async () => {
+      const payload = { account_name: 'test', site_name: 'site' }
+      scope.get('/api/accounts/sso/test/link').query({ site_name: 'site' }).reply(200, sso_url)
+
+      await duda.accounts.authentication.getSSOLink(payload)
+      expect(payload).to.eql({ account_name: 'test', site_name: 'site' })
+    })
+
     it('can grant single sign-on access for an account by name', async () => {
       scope.get('/api/accounts/sso/test_account/link?site_name=test_site&target=STATS').reply(200, sso_url)
 
